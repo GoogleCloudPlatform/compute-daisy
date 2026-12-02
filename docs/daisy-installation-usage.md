@@ -22,7 +22,8 @@ directory at the root of the container.
 + Built from the latest GitHub release: gcr.io/compute-image-tools/daisy:release
 + Built from the latest commit to the master branch: gcr.io/compute-image-tools/daisy:latest
 
-Daisy containers built with the beta Compute api
+Daisy containers built with the beta Compute api (not maintained; last updated
+2018)
 
 + Built from the latest GitHub release: gcr.io/compute-image-tools/daisy_beta:release
 + Built from the latest commit to the master branch: gcr.io/compute-image-tools/daisy_beta:latest
