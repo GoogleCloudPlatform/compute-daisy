@@ -30,6 +30,8 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
+const testARVersion = "projects/p/locations/us/repositories/r/packages/pkg/versions/v1"
+
 func TestUnmarshalJSON(t *testing.T) {
 	tests := []struct {
 		input string
@@ -109,6 +111,12 @@ func TestImagePopulate(t *testing.T) {
 			"RawDisk.Source GCS URL case",
 			&Image{Image: compute.Image{RawDisk: &compute.ImageRawDisk{Source: "gs://bucket/d"}}},
 			&Image{Image: compute.Image{RawDisk: &compute.ImageRawDisk{Source: gcsAPIPath}}},
+			false,
+		},
+		{
+			"RawDisk.Source Artifact Registry version case",
+			&Image{Image: compute.Image{RawDisk: &compute.ImageRawDisk{Source: testARVersion}}},
+			&Image{Image: compute.Image{RawDisk: &compute.ImageRawDisk{Source: testARVersion}}},
 			false,
 		},
 		{
@@ -371,6 +379,7 @@ func TestImageValidate(t *testing.T) {
 		{"good image case", &Image{Image: compute.Image{Name: "i3", SourceImage: "si1"}}, false},
 		{"good raw disk case", &Image{Image: compute.Image{Name: "i4", RawDisk: &compute.ImageRawDisk{Source: "https://storage.cloud.google.com/bucket/object"}}}, false},
 		{"good disk url case ", &Image{Image: compute.Image{Name: "i5", SourceDisk: fmt.Sprintf("projects/%s/zones/%s/disks/%s", testProject, testZone, testDisk)}}, false},
+		{"good Artifact Registry raw disk case", &Image{Image: compute.Image{Name: "i7", RawDisk: &compute.ImageRawDisk{Source: testARVersion}}}, false},
 		{"bad license case", &Image{Image: compute.Image{Name: "i6", SourceDisk: "d1", Licenses: []string{fmt.Sprintf("projects/%s/global/licenses/bad", testProject)}}}, true},
 		{"bad dupe name case", &Image{Image: compute.Image{Name: "i1", SourceDisk: "d1"}}, true},
 		{"bad missing dep on disk creator case", &Image{Image: compute.Image{Name: "i5", SourceDisk: "d3"}}, true},
@@ -380,6 +389,7 @@ func TestImageValidate(t *testing.T) {
 		{"bad raw disk case", &Image{Image: compute.Image{Name: "i6", RawDisk: &compute.ImageRawDisk{Source: "not/a/gcs/url"}}}, true},
 		{"bad using disk and raw disk case", &Image{Image: compute.Image{Name: "i6", SourceDisk: "d1", RawDisk: &compute.ImageRawDisk{Source: "https://storage.cloud.google.com/bucket/object"}}}, true},
 		{"bad using disk and raw disk and image case", &Image{Image: compute.Image{Name: "i6", SourceDisk: "d1", RawDisk: &compute.ImageRawDisk{Source: "https://storage.cloud.google.com/bucket/object"}}}, true},
+		{"bad using disk and Artifact Registry raw disk case", &Image{Image: compute.Image{Name: "i6", SourceDisk: "d1", RawDisk: &compute.ImageRawDisk{Source: testARVersion}}}, true},
 	}
 
 	for testNum, tt := range tests {
