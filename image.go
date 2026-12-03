@@ -33,6 +33,9 @@ import (
 
 var (
 	imageURLRgx = regexp.MustCompile(fmt.Sprintf(`^(projects/(?P<project>%[1]s)/)?global/images\/((family/(?P<family>%[2]s))?|(?P<image>%[2]s))$`, projectRgxStr, rfc1035))
+	// arVersionRgx matches an Artifact Registry version, which GCE accepts as
+	// RawDisk.Source, e.g. projects/p/locations/l/repositories/r/packages/pkg/versions/v.
+	arVersionRgx = regexp.MustCompile(fmt.Sprintf(`^projects/%s/locations/[^/]+/repositories/[^/]+/packages/[^/]+/versions/[^/]+$`, projectRgxStr))
 )
 
 // imageExists should only be used during validation for existing GCE images
@@ -397,12 +400,14 @@ func (ib *ImageBase) populate(ctx context.Context, ii ImageInterface, s *Step) D
 	}
 
 	if ii.hasRawDisk() {
-		if s.w.sourceExists(ii.getRawDiskSource()) {
-			ii.setRawDiskSource(s.w.getSourceGCSAPIPath(ii.getRawDiskSource()))
-		} else if p, err := getGCSAPIPath(ii.getRawDiskSource()); err == nil {
+		src := ii.getRawDiskSource()
+		// Artifact Registry versions are not GCS paths and go to GCE as-is.
+		if s.w.sourceExists(src) {
+			ii.setRawDiskSource(s.w.getSourceGCSAPIPath(src))
+		} else if p, err := getGCSAPIPath(src); err == nil {
 			ii.setRawDiskSource(p)
-		} else {
-			errs = addErrs(errs, Errf("bad value for RawDisk.Source: %q", ii.getRawDiskSource()))
+		} else if !arVersionRgx.MatchString(src) {
+			errs = addErrs(errs, Errf("bad value for RawDisk.Source: %q", src))
 		}
 	}
 	ib.link = fmt.Sprintf("projects/%s/global/images/%s", ib.Project, ii.getName())
@@ -432,7 +437,8 @@ func (ib *ImageBase) validate(ctx context.Context, ii ImageInterface, licenses [
 	}
 
 	// RawDisk.Source checking.
-	if ii.hasRawDisk() {
+	// GCE validates Artifact Registry versions on insert.
+	if ii.hasRawDisk() && !arVersionRgx.MatchString(ii.getRawDiskSource()) {
 		sBkt, sObj, err := splitGCSPath(ii.getRawDiskSource())
 		errs = addErrs(errs, err)
 
